@@ -3,7 +3,8 @@
 The checks that catch what a demo misses.
 
 Most AI-built products pass the demo and fail the user. This repo is the small
-set of checks worth running before you charge anyone money.
+set of checks worth running before you charge anyone money — the same shape of
+check behind a $13,250 detour ledger.
 
 **Two of the three checks below are supposed to fail.** That is the feature.
 A check that never goes red is not a check, it is decoration.
@@ -37,8 +38,9 @@ what a CI step wants.
 | `REPLAY` | the same webhook delivered twice, granting twice | double-granted credits, and a refund |
 | `PACK` | the number printed on the page disagreeing with the pack table | a chargeback you lose |
 
-The sample data contains one duplicated event (`evt_8842`) and one credit
-mismatch (`80` on the page, `75` in the table). Both are deliberate.
+The sample data in `data/sample_orders.csv` contains one duplicated event
+(`evt_8842`) and one credit mismatch (`80` on the page, `75` in the table).
+Both are deliberate.
 
 ## Why this exists
 
