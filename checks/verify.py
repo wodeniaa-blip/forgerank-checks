@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ForgeRank checks - demo.
+"""ForgeRank checks — demo.
 
 Three checks that catch what a demo misses. Two of them are supposed to fail.
 
@@ -18,8 +18,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data", "sample_orders.csv")
 
 GREEN, RED, DIM, RESET = "\033[32m", "\033[31m", "\033[2m", "\033[0m"
+# Colour only when a terminal is actually watching. `verify.py > result.txt`, CI
+# logs, and anything that sets NO_COLOR all get plain text: escape codes inside a
+# saved file are garbage, and this tool's whole point is the verdict you keep.
+# The old check was `os.name == "nt"` -- that answers "am I Windows", not "is
+# anything reading this", so every Ubuntu run painted codes into the log.
+_want_colour = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 if os.name == "nt" and not os.environ.get("FORCE_COLOR"):
     # Windows consoles without VT support: keep it readable, drop the colors
+    _want_colour = False
+if not _want_colour:
     GREEN = RED = DIM = RESET = ""
 
 
@@ -60,9 +68,9 @@ def check_smoke(orders):
         ("row count matches header", len(orders[0]) == 8),
     ]
     failed = [name for name, ok in checks if not ok]
-    detail = "%d assertions" % len(checks)
+    detail = f"{len(checks)} assertions"
     if failed:
-        detail += " - failed: " + ", ".join(failed)
+        detail += " — failed: " + ", ".join(failed)
     return ("SMOKE", not failed, detail)
 
 
@@ -72,7 +80,7 @@ def check_replay(orders):
 
     Correct behaviour: key on the event id. Grant once, ignore the replay.
     Naive behaviour: grant on every delivery. That is what this sample data
-    shows, so the check fails - by design.
+    shows, so the check fails — by design.
     """
     granted = {}
     doubles = []
@@ -89,8 +97,9 @@ def check_replay(orders):
     duplicated = sorted(set(doubles))
     ok = not duplicated
     detail = (
-        "no event credited twice" if ok
-        else "same event credited twice (%d event(s), first: %s)" % (len(duplicated), duplicated[0])
+        "no event credited twice"
+        if ok
+        else f"same event credited twice ({len(duplicated)} event(s), first: {duplicated[0]})"
     )
     return ("REPLAY", ok, detail)
 
@@ -105,8 +114,9 @@ def check_pack_drift(orders):
     table = packs["table_credits"]
     ok = page == table
     detail = (
-        "page %d == table %d" % (page, table) if ok
-        else "credits drift: page %d vs PACKS %d" % (page, table)
+        f"page {page} == table {table}"
+        if ok
+        else f"credits drift: page {page} vs PACKS {table}"
     )
     return ("PACK", ok, detail)
 
@@ -122,18 +132,20 @@ def main():
     results = [check_smoke(orders), check_replay(orders), check_pack_drift(orders)]
 
     if args.json:
-        print(json.dumps([{"check": n, "ok": ok, "detail": d} for n, ok, d in results], indent=2))
+        print(json.dumps(
+            [{"check": n, "ok": ok, "detail": d} for n, ok, d in results], indent=2
+        ))
     else:
         print()
         for name, ok, detail in results:
-            tag = GREEN + "PASS" + RESET if ok else RED + "FAIL" + RESET
-            print("  %s  %-7s %s%s%s" % (tag, name, DIM, detail, RESET))
+            tag = f"{GREEN}PASS{RESET}" if ok else f"{RED}FAIL{RESET}"
+            print(f"  {tag}  {name:<7} {DIM}{detail}{RESET}")
         print()
         failed = [n for n, ok, _ in results if not ok]
         if failed:
-            print("  " + RED + "%d of %d checks failed." % (len(failed), len(results)) + RESET)
-            print("  " + DIM + "Two of three failing is the demo working as intended.")
-            print("  A check that never goes red is not a check, it is decoration." + RESET)
+            print(f"  {RED}{len(failed)} of {len(results)} checks failed.{RESET}")
+            print(f"  {DIM}Two of three failing is the demo working as intended.")
+            print(f"  A check that never goes red is not a check, it is decoration.{RESET}")
             print()
 
     return 1 if any(not ok for _, ok, _ in results) else 0

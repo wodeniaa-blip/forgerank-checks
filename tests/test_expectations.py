@@ -1,7 +1,7 @@
 """The demo is supposed to fail in a specific way. This test proves it does.
 
 If someone "fixes" the sample data so nothing goes red, this test fails and CI
-catches it - which is the whole point: a check that never goes red is not a
+catches it — which is the whole point: a check that never goes red is not a
 check, it is decoration.
 """
 import json
@@ -26,17 +26,14 @@ def run_demo():
         errors="replace",
         env={**os.environ, "NO_COLOR": "1"},
     )
-    # The tool prints ANSI when it thinks the terminal can render it. Assertions
-    # must not depend on that: strip color before matching, or this test passes
-    # on Windows and fails on Ubuntu.
-    out = ANSI.sub("", proc.stdout or "")
-    return proc.returncode, out, proc.stderr or ""
+    return proc.returncode, proc.stdout or "", proc.stderr or ""
 
 
 class DemoBehaviour(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.code, cls.out, cls.err = run_demo()
+        cls.out = ANSI.sub("", cls.out)
 
     def test_exits_red(self):
         """A red run is the expected outcome, so CI must not treat it as success."""
