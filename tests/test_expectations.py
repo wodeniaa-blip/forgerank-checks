@@ -4,13 +4,17 @@ If someone "fixes" the sample data so nothing goes red, this test fails and CI
 catches it - which is the whole point: a check that never goes red is not a
 check, it is decoration.
 """
+import json
 import os
+import re
 import subprocess
 import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "checks", "verify.py")
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def run_demo():
@@ -22,7 +26,11 @@ def run_demo():
         errors="replace",
         env={**os.environ, "NO_COLOR": "1"},
     )
-    return proc.returncode, proc.stdout or "", proc.stderr or ""
+    # The tool prints ANSI when it thinks the terminal can render it. Assertions
+    # must not depend on that: strip color before matching, or this test passes
+    # on Windows and fails on Ubuntu.
+    out = ANSI.sub("", proc.stdout or "")
+    return proc.returncode, out, proc.stderr or ""
 
 
 class DemoBehaviour(unittest.TestCase):
@@ -49,8 +57,6 @@ class DemoBehaviour(unittest.TestCase):
         self.assertIn("2 of 3 checks failed", self.out)
 
     def test_json_mode_is_parseable(self):
-        import json
-
         proc = subprocess.run(
             [sys.executable, SCRIPT, "--json"],
             capture_output=True,
